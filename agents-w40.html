@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Helper Agents Council | Inquisitor Terminal</title>
+  <style>
+    :root {
+      --bg-deep: #0a0c10;
+      --panel-bg: rgba(17, 24, 39, 0.7);
+      --accent-green: #22c55e;
+      --accent-blue: #00d4ff;
+      --accent-red: #ef4444;
+      --text-main: #e5e7eb;
+      --text-dim: #9ca3af;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-deep);
+      /* Subtle radial gradient to simulate a glowing screen */
+      background: radial-gradient(circle at center, #1a1f2e 0%, #0a0c10 100%);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .panels {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    /* GLASSMORHPISM PANEL STYLE */
+    .panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+    }
+
+    .panel:hover {
+      border-color: rgba(34, 197, 94, 0.4);
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.1);
+    }
+
+    .panel-header {
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-green);
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+    }
+
+    .panel-role {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .panel-body {
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent-green) transparent;
+    }
+
+    /* MESSAGE STYLING */
+    .message { margin-bottom: 16px; border-left: 2px solid rgba(255,255,255,0.1); padding-left: 10px; }
+    
+    .message-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: var(--text-dim);
+    }
+
+    .message-user { color: var(--accent-blue); white-space: pre-wrap; font-weight: 500; }
+    .message-agent { color: var(--text-main); white-space: pre-wrap; }
+
+    /* COORDINATOR SPECIAL STYLE */
+    .coordinator { 
+        grid-column: 1 / -1; 
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        background: linear-gradient(135deg, rgba(17,24,37,0.8) 0%, rgba(10,40,20,0.4) 100%);
+    }
+    .coordinator .panel-title { color: #fff; text-shadow: 0 0 10px var(--accent-green); }
+
+    /* INPUT BAR STYLING */
+    .chat-bar {
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(20px);
+      padding: 16px 24px;
+      display: flex;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--accent-green);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+    }
+
+    .chat-button {
+      padding: 0 24px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent-green);
+      color: #000;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.2s;
+    }
+
+    .chat-button:hover { filter: brightness(1.2); }
+    .chat-button:active { transform: scale(0.95); }
+
+    /* SCROLLBARS */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--accent-green); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="panels">
+    <div class="panel" id="panel-sdet">
+      <div class="panel-header">
+        <div class="panel-title">System.Log: SDET</div>
+        <div class="panel-role">Quality Assurance</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel" id="panel-architect">
+      <div class="panel-header">
+        <div class="panel-title">System.Log: Architect</div>
+        <div class="panel-role">Structure & Design</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel" id="panel-pm">
+      <div class="panel-header">
+        <div class="panel-title">System.Log: PM</div>
+        <div class="panel-role">Objectives</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel" id="panel-devops">
+      <div class="panel-header">
+        <div class="panel-title">System.Log: DevOps</div>
+        <div class="panel-role">Environment</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel coordinator" id="panel-coordinator">
+      <div class="panel-header">
+        <div class="panel-title">Core.Synthesis</div>
+        <div class="panel-role">Council Consensus</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+  </div>
+
+  <form class="chat-bar" id="chat-form">
+    <input id="chat-input" class="chat-input" type="text" placeholder="Awaiting Input..." autocomplete="off" />
+    <button class="chat-button" type="submit">Execute Query</button>
+  </form>
+</div>
+
+<script>
+  // (Your existing logic remains functional with this UI)
+  const agents = [
+    { id: "sdet", panelId: "panel-sdet", name: "Senior SDET", generateReply: (q) => "Evaluating risks for: " + q },
+    { id: "architect", panelId: "panel-architect", name: "Architect", generateReply: (q) => "Designing architecture for: " + q },
+    { id: "pm", panelId: "panel-pm", name: "Product Manager", generateReply: (q) => "Analyzing requirements for: " + q },
+    { id: "devops", panelId: "panel-devops", name: "DevOps", generateReply: (q) => "Assessing infrastructure for: " + q }
+  ];
+
+  const coordinator = {
+    panelId: "panel-coordinator",
+    generateReply: (q) => "Protocol engaged. Synthesis complete for: " + q
+  };
+
+  const form = document.getElementById("chat-form");
+  const input = document.getElementById("chat-input");
+
+  function appendMessage(panelId, who, text) {
+    const panel = document.querySelector("#" + panelId + " .panel-body");
+    const container = document.createElement("div");
+    container.className = "message";
+
+    const meta = document.createElement("div");
+    meta.className = "message-meta";
+    meta.textContent = `[${who}]`;
+    container.appendChild(meta);
+
+    const body = document.createElement("div");
+    body.className = who === "You" ? "message-user" : "message-agent";
+    body.textContent = text;
+    container.appendChild(body);
+
+    panel.appendChild(container);
+    panel.scrollTop = panel.scrollHeight;
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+
+    [...agents.map(a => a.panelId), coordinator.panelId].forEach(id => appendMessage(id, "You", q));
+
+    agents.forEach(a => appendMessage(a.panelId, a.name, a.generateReply(q)));
+    appendMessage(coordinator.panelId, "Coordinator", coordinator.generateReply(q));
+
+    input.value = "";
+    input.focus();
+  });
+</script>
+
+</body>
+</html>

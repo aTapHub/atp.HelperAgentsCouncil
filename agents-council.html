@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Helper Agents Council</title>
+  <!-- Markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Syntax highlighting -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #0a0c10;
+      --panel-bg: rgba(17, 24, 39, 0.7);
+      --accent-green: #22c55e;
+      --accent-blue: #00d4ff;
+      --text-main: #e5e7eb;
+      --text-dim: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-deep);
+      background: radial-gradient(circle at center, #1a1f2e 0%, #0a0c10 100%);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .panels {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+    }
+    .panel:hover {
+      border-color: rgba(34, 197, 94, 0.4);
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.1);
+    }
+    .panel-header {
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-green);
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+    }
+    .panel-role {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+    .panel-body {
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent-green) transparent;
+    }
+    .message {
+      margin-bottom: 16px;
+      border-left: 2px solid rgba(255,255,255,0.1);
+      padding-left: 10px;
+    }
+    .message-user {
+      color: var(--accent-blue);
+      white-space: pre-wrap;
+      font-weight: 500;
+    }
+    .message-agent {
+      color: var(--text-main);
+      line-height: 1.7;
+    }
+    
+    /* Markdown styling for agent responses */
+    .message-agent h1,
+    .message-agent h2,
+    .message-agent h3,
+    .message-agent h4 {
+      color: var(--accent-green);
+      margin-top: 1.2em;
+      margin-bottom: 0.6em;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    
+    .message-agent h1 { font-size: 1.4em; border-bottom: 1px solid rgba(34, 197, 94, 0.2); padding-bottom: 0.3em; }
+    .message-agent h2 { font-size: 1.25em; }
+    .message-agent h3 { font-size: 1.1em; }
+    .message-agent h4 { font-size: 1em; }
+    
+    .message-agent p {
+      margin-bottom: 1em;
+      line-height: 1.7;
+    }
+    
+    /* Important/highlighted paragraphs */
+    .message-agent p.highlighted-paragraph,
+    .message-agent p:has(strong:first-child) {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.8em 1em;
+      border-radius: 4px;
+      border-left: 2px solid rgba(255, 255, 255, 0.1);
+      margin: 1em 0;
+    }
+    
+    /* Highlighted text */
+    .message-agent mark {
+      background: rgba(255, 255, 0, 0.2);
+      color: #fff;
+      padding: 0.15em 0.3em;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+    
+    /* Important text blocks / callouts */
+    .message-agent .important,
+    .message-agent .highlight,
+    .message-agent .note {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid rgba(255, 255, 255, 0.3);
+      padding: 0.8em 1em;
+      margin: 1em 0;
+      border-radius: 4px;
+      line-height: 1.6;
+    }
+    
+    .message-agent .important {
+      background: rgba(255, 193, 7, 0.1);
+      border-left-color: rgba(255, 193, 7, 0.5);
+    }
+    
+    .message-agent .highlight {
+      background: rgba(34, 197, 94, 0.08);
+      border-left-color: rgba(34, 197, 94, 0.4);
+    }
+    
+    .message-agent .note {
+      background: rgba(59, 130, 246, 0.08);
+      border-left-color: rgba(59, 130, 246, 0.4);
+    }
+    
+    /* Key points / summary boxes */
+    .message-agent .key-points,
+    .message-agent .summary {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 1em 1.2em;
+      margin: 1.2em 0;
+    }
+    
+    .message-agent .key-points h3,
+    .message-agent .summary h3 {
+      margin-top: 0;
+      color: var(--accent-green);
+      font-size: 1em;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.85em;
+      margin-bottom: 0.8em;
+    }
+    
+    /* Emphasized text with neutral highlight */
+    .message-agent em {
+      color: rgba(255, 255, 255, 0.9);
+      font-style: italic;
+    }
+    
+    .message-agent em strong {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 0.1em 0.3em;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    
+    .message-agent ul,
+    .message-agent ol {
+      margin: 1em 0;
+      padding-left: 1.8em;
+      line-height: 1.7;
+    }
+    
+    .message-agent li {
+      margin-bottom: 0.5em;
+    }
+    
+    .message-agent strong {
+      color: #fff;
+      font-weight: 600;
+    }
+    
+    .message-agent code:not(pre code) {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent-green);
+      padding: 0.2em 0.4em;
+      border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9em;
+    }
+    
+    .message-agent pre {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      border-radius: 6px;
+      padding: 1em;
+      margin: 1em 0;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    
+    .message-agent pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      font-size: 0.9em;
+      display: block;
+    }
+    
+    .message-agent blockquote {
+      border-left: 3px solid var(--accent-green);
+      padding-left: 1em;
+      margin: 1em 0;
+      color: var(--text-dim);
+      font-style: italic;
+    }
+    
+    .message-agent hr {
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      margin: 1.5em 0;
+    }
+    
+    .message-agent table {
+      border-collapse: collapse;
+      margin: 1em 0;
+      width: 100%;
+    }
+    
+    .message-agent th,
+    .message-agent td {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.5em;
+      text-align: left;
+    }
+    
+    .message-agent th {
+      background: rgba(34, 197, 94, 0.1);
+      font-weight: 600;
+    }
+    
+    /* Neutral highlight for inline important text */
+    .message-agent .highlight-text {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.2em 0.4em;
+      border-radius: 3px;
+      font-weight: 500;
+    }
+    
+    /* Styled lists for important items */
+    .message-agent ul:has(> li strong),
+    .message-agent ol:has(> li strong) {
+      background: rgba(255, 255, 255, 0.02);
+      padding: 0.8em 1em 0.8em 2.5em;
+      border-radius: 4px;
+      border-left: 2px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    /* First paragraph emphasis */
+    .message-agent p:first-of-type {
+      font-size: 1.05em;
+      color: rgba(255, 255, 255, 0.95);
+    }
+    
+    /* Neutral background for key terms/concepts */
+    .message-agent kbd {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+      padding: 0.2em 0.4em;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9em;
+      color: #fff;
+    }
+    
+    /* Subtle highlight for emphasized words */
+    .message-agent del {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    
+    .message-agent ins {
+      background: rgba(34, 197, 94, 0.15);
+      text-decoration: none;
+      padding: 0.1em 0.2em;
+      border-radius: 2px;
+    }
+    
+    /* Additional neutral highlight styles */
+    .message-agent .summary-box {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 1em;
+      border-radius: 6px;
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      margin: 1.5em 0;
+    }
+    
+    /* Neutral gray highlight for less important but notable text */
+    .message-agent .neutral-highlight {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.15em 0.4em;
+      border-radius: 3px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .message-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: var(--text-dim);
+    }
+
+    .coordinator {
+      grid-column: 1 / -1;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      background: linear-gradient(135deg, rgba(17,24,37,0.8) 0%, rgba(10,40,20,0.4) 100%);
+    }
+    .coordinator .panel-title {
+      color: #fff;
+      text-shadow: 0 0 10px var(--accent-green);
+    }
+
+    .chat-bar {
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(20px);
+      padding: 16px 24px;
+      display: flex;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .chat-input {
+      flex: 1;
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .chat-input::placeholder {
+      color: #9ca3af;
+    }
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--accent-green);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+    }
+    .chat-button {
+      padding: 0 24px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent-green);
+      color: #000;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.2s;
+      white-space: nowrap;
+    }
+    .chat-button:hover {
+      filter: brightness(1.2);
+    }
+    .chat-button:active {
+      transform: scale(0.95);
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--accent-green);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="panels">
+    <div class="panel" id="panel-sdet">
+      <div class="panel-header">
+        <div class="panel-title">Senior SDET</div>
+        <div class="panel-role">Quality & Test Strategy</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel" id="panel-architect">
+      <div class="panel-header">
+        <div class="panel-title">Senior Architect</div>
+        <div class="panel-role">Design & Code</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel" id="panel-pm">
+      <div class="panel-header">
+        <div class="panel-title">Senior Product Manager</div>
+        <div class="panel-role">Requirements & Scope</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel" id="panel-devops">
+      <div class="panel-header">
+        <div class="panel-title">Senior DevOps</div>
+        <div class="panel-role">CI/CD & Platform</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+
+    <div class="panel coordinator" id="panel-coordinator">
+      <div class="panel-header">
+        <div class="panel-title">Coordinator</div>
+        <div class="panel-role">Synthesis</div>
+      </div>
+      <div class="panel-body"></div>
+    </div>
+  </div>
+
+  <form class="chat-bar" id="chat-form">
+    <input
+      id="chat-input"
+      class="chat-input"
+      type="text"
+      placeholder="Type here ..."
+      autocomplete="off"
+    />
+    <button class="chat-button" type="submit">Ask Council</button>
+  </form>
+</div>
+
+<script>
+  // Basic, in-browser "agents" that you can later replace with real LLM calls.
+  const API_BASE = "http://localhost:3000";
+
+  const agents = [
+    {
+      id: "sdet",
+      panelId: "panel-sdet",
+      name: "Senior SDET",
+      generateReply: async (question) => {
+        const res = await fetch(API_BASE + "/api/agent/sdet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          if (res.status === 429) {
+            return "⚠️ **Rate Limit Exceeded**\n\nYou've reached the free tier limit (20 requests/day). Please wait or upgrade your API plan.\n\n[Learn more about rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)";
+          }
+          return `[Error: ${errorData.detail || res.statusText}]`;
+        }
+        
+        const data = await res.json();
+        return data.answer || "[No response from SDET]";
+      }
+    },
+    {
+      id: "architect",
+      panelId: "panel-architect",
+      name: "Senior Architect",
+      generateReply: async (question) => {
+        const res = await fetch(API_BASE + "/api/agent/architect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          if (res.status === 429) {
+            return "⚠️ **Rate Limit Exceeded**\n\nYou've reached the free tier limit (20 requests/day). Please wait or upgrade your API plan.";
+          }
+          return `[Error: ${errorData.detail || res.statusText}]`;
+        }
+        
+        const data = await res.json();
+        return data.answer || "[No response from Architect]";
+      }
+    },
+    {
+      id: "pm",
+      panelId: "panel-pm",
+      name: "Senior Product Manager",
+      generateReply: async (question) => {
+        const res = await fetch(API_BASE + "/api/agent/pm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          if (res.status === 429) {
+            return "⚠️ **Rate Limit Exceeded**\n\nYou've reached the free tier limit (20 requests/day). Please wait or upgrade your API plan.";
+          }
+          return `[Error: ${errorData.detail || res.statusText}]`;
+        }
+        
+        const data = await res.json();
+        return data.answer || "[No response from PM]";
+      }
+    },
+    {
+      id: "devops",
+      panelId: "panel-devops",
+      name: "Senior DevOps",
+      generateReply: async (question) => {
+        const res = await fetch(API_BASE + "/api/agent/devops", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          if (res.status === 429) {
+            return "⚠️ **Rate Limit Exceeded**\n\nYou've reached the free tier limit (20 requests/day). Please wait or upgrade your API plan.";
+          }
+          return `[Error: ${errorData.detail || res.statusText}]`;
+        }
+        
+        const data = await res.json();
+        return data.answer || "[No response from DevOps]";
+      }
+    }
+  ];
+
+  const coordinator = {
+    panelId: "panel-coordinator",
+    generateReply: async (question, agentReplies) => {
+      const res = await fetch(API_BASE + "/api/agent/coordinator", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, agents: agentReplies })
+      });
+      
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        if (res.status === 429) {
+          return "⚠️ **Rate Limit Exceeded**\n\nYou've reached the free tier limit (20 requests/day). Please wait or upgrade your API plan.";
+        }
+        return `[Error: ${errorData.detail || res.statusText}]`;
+      }
+      
+      const data = await res.json();
+      return (
+        data.answer ||
+        "[No synthesized response from coordinator]"
+      );
+    }
+  };
+
+  const form = document.getElementById("chat-form");
+  const input = document.getElementById("chat-input");
+
+  function appendMessage(panelId, who, text) {
+    const panel = document.querySelector("#" + panelId + " .panel-body");
+    const container = document.createElement("div");
+    container.className = "message";
+
+    const meta = document.createElement("div");
+    meta.className = "message-meta";
+    meta.textContent = who;
+    container.appendChild(meta);
+
+    const body = document.createElement("div");
+    body.className = who === "You" ? "message-user" : "message-agent";
+    
+    if (who === "You") {
+      // User messages stay as plain text
+      body.textContent = text;
+    } else {
+      // Agent messages get markdown rendering
+      if (typeof marked !== 'undefined') {
+        // Configure marked options - allow HTML for custom styling
+        marked.setOptions({
+          breaks: true,
+          gfm: true,
+          headerIds: false,
+          mangle: false
+        });
+        
+        // Pre-process text to convert custom callout syntax to HTML
+        let processedText = text;
+        
+        // Convert markdown-style callouts: > [!NOTE], > [!IMPORTANT], > [!TIP]
+        processedText = processedText.replace(
+          />\s*\[!NOTE\]\s*\n([\s\S]*?)(?=\n\n|\n>|$)/g,
+          '<div class="note"><strong>NOTE:</strong> $1</div>'
+        );
+        processedText = processedText.replace(
+          />\s*\[!IMPORTANT\]\s*\n([\s\S]*?)(?=\n\n|\n>|$)/g,
+          '<div class="important"><strong>IMPORTANT:</strong> $1</div>'
+        );
+        processedText = processedText.replace(
+          />\s*\[!TIP\]\s*\n([\s\S]*?)(?=\n\n|\n>|$)/g,
+          '<div class="highlight"><strong>TIP:</strong> $1</div>'
+        );
+        
+        // Render markdown (with HTML support)
+        const html = marked.parse(processedText);
+        body.innerHTML = html;
+        
+        // Post-process: wrap paragraphs with strong tags in highlight divs
+        body.querySelectorAll('p').forEach(p => {
+          const strongFirst = p.querySelector('strong:first-child');
+          if (strongFirst && p.textContent.trim().length > 50) {
+            p.classList.add('highlighted-paragraph');
+          }
+        });
+        
+        // Highlight code blocks if hljs is available
+        if (typeof hljs !== 'undefined') {
+          body.querySelectorAll('pre code').forEach((block) => {
+            hljs.highlightElement(block);
+          });
+        }
+      } else {
+        // Fallback to plain text if markdown library not loaded
+        body.textContent = text;
+      }
+    }
+    
+    container.appendChild(body);
+    panel.appendChild(container);
+    panel.scrollTop = panel.scrollHeight;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (!question) return;
+
+    // Show your message in all panels
+    [...agents.map(a => a.panelId), coordinator.panelId].forEach(panelId => {
+      appendMessage(panelId, "You", question);
+    });
+
+    const agentReplies = {};
+    let completedCount = 0;
+    let coordinatorCalled = false;
+
+    // Show loading indicators
+    agents.forEach(agent => {
+      appendMessage(agent.panelId, agent.name, "[Thinking...]");
+    });
+
+    // Helper function to remove loading message and show reply
+    const showAgentReply = (agent, reply) => {
+      const panel = document.querySelector("#" + agent.panelId + " .panel-body");
+      const lastMessage = panel.lastElementChild;
+      // Check if last message contains "[Thinking...]"
+      if (lastMessage) {
+        const agentBody = lastMessage.querySelector(".message-agent");
+        if (agentBody && (agentBody.textContent === "[Thinking...]" || agentBody.textContent.trim() === "[Thinking...]")) {
+          lastMessage.remove();
+        }
+      }
+      appendMessage(agent.panelId, agent.name, reply);
+    };
+
+    // Helper function to handle agent completion
+    const handleAgentComplete = async (agentId, reply) => {
+      agentReplies[agentId] = reply;
+      completedCount++;
+      
+      // If all agents are done and coordinator hasn't been called yet, trigger it
+      if (completedCount === agents.length && !coordinatorCalled) {
+        coordinatorCalled = true;
+        try {
+          const coordReply = await coordinator.generateReply(question, agentReplies);
+          appendMessage(coordinator.panelId, "Coordinator", coordReply);
+        } catch (err) {
+          appendMessage(
+            coordinator.panelId,
+            "Coordinator",
+            "[Error calling backend for coordinator]"
+          );
+        }
+      }
+    };
+
+    // Fetch all agent replies in parallel, but display as they arrive
+    const agentPromises = agents.map(async (agent) => {
+      try {
+        const reply = await agent.generateReply(question);
+        showAgentReply(agent, reply);
+        await handleAgentComplete(agent.id, reply);
+      } catch (err) {
+        const fallback = "[Error calling backend for this agent]";
+        showAgentReply(agent, fallback);
+        await handleAgentComplete(agent.id, fallback);
+      }
+    });
+
+    // Start all requests (they'll display as they complete)
+    await Promise.all(agentPromises);
+
+    input.value = "";
+    input.focus();
+  });
+</script>
+</body>
+</html>
+
+
